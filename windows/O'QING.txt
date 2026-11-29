@@ -10,7 +10,8 @@ FAIR VALUE - kompyuterda ishga tushirish (Windows)
 3. "fair-value" papkasidagi ISHGA-TUSHIRISH.bat faylini ikki marta bosing.
    Birinchi marta 1-2 daqiqa o'tadi (baza tayyorlanadi), keyin brauzer o'zi ochiladi:
    http://127.0.0.1:8000/admin
-   Windows "ruxsat berish" deb so'rasa - "Ruxsat berish" ni bosing.
+   Birinchi marta Windows "Ushbu ilovaga o'zgartirish kiritishga ruxsat berasizmi?" deb so'raydi -
+   "Ha" ni bosing: shunda ofis tarmog'idagi boshqa kompyuterlar kira oladi.
 
 4. Kirish: admin@fairvalue.uz / admin12345
    Kirgach parolni darhol almashtiring: o'ng yuqoridagi ism -> Mening profilim.
@@ -25,10 +26,16 @@ FAIR VALUE - kompyuterda ishga tushirish (Windows)
 BOSHQALAR QANDAY KIRADI
 -----------------------
 A) Bir ofis tarmog'ida (bitta Wi-Fi yoki router):
-   Qora oynada "Shu tarmoqdagi..." qatorida http://192.168.x.x:8000/admin kabi manzil chiqadi.
-   Boshqa kompyuter yoki telefonda shu manzilni oching. Internet kerak emas, bepul.
-   Kirolmasa: Windows "ruxsat berish" oynasida "Ruxsat berish" bosilganini tekshiring
-   (Boshqaruv paneli -> Windows Defender brandmauer -> ilovalarga ruxsat: PHP).
+   Qora oynada http://192.168.x.x:8000/admin kabi manzil chiqadi. Boshqa kompyuter yoki
+   telefonda SHU manzilni oching (127.0.0.1 emas - u har bir kompyuterning o'zini bildiradi).
+   Internet kerak emas, bepul.
+   Kirolmasa:
+   - boshqa qurilma aynan shu Wi-Fi / routerga ulanganmi (mobil internet emas);
+   - Windows ruxsat so'raganda "Ha" bosilganmi: ISHGA-TUSHIRISH.bat ni qayta ishga tushiring,
+     u yana so'raydi;
+   - Kaspersky, ESET, Avast kabi antivirusning o'z brandmaueri bo'lsa, unda 8000-portga
+     (yoki php.exe ga) ruxsat bering;
+   - "mehmon" (guest) Wi-Fi qurilmalarni bir-biridan ajratadi - asosiy Wi-Fi ga ulaning.
 
 B) Internet orqali (boshqa joydan, mijoz):
    ISHGA-TUSHIRISH.bat ishlab turganda LINK-OCHISH.bat ni bosing.

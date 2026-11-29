@@ -54,21 +54,47 @@ if errorlevel 1 (
 )
 call php artisan db:seed --force
 
+rem The other computers of the network: Windows' firewall lets them in to port 8000, from this network only.
+rem Once, with the administrator's permission. The rules Windows made for php.exe go: when its question was
+rem closed, or "public network" was not ticked, they block, and a blocking rule wins over any allowing one.
+netsh advfirewall firewall show rule name="Fair Value 8000" >nul 2>nul
+if not errorlevel 1 goto :firewall_done
+set "PHPEXE="
+for /f "delims=" %%p in ('php -r "echo PHP_BINARY;"') do set "PHPEXE=%%p"
+set "FW=%TEMP%\fair-value-firewall.cmd"
+> "%FW%" echo @echo off
+if defined PHPEXE echo netsh advfirewall firewall delete rule name=all dir=in program="%PHPEXE%">>"%FW%"
+rem A rule of php.exe's own keeps Windows from asking about it again (and from blocking it when the question is closed).
+if defined PHPEXE echo netsh advfirewall firewall add rule name="Fair Value PHP" dir=in action=allow program="%PHPEXE%" protocol=TCP localport=8000 remoteip=localsubnet profile=any>>"%FW%"
+>> "%FW%" echo netsh advfirewall firewall add rule name="Fair Value 8000" dir=in action=allow protocol=TCP localport=8000 remoteip=localsubnet profile=any
+echo.
+echo Boshqa kompyuterlar kira olishi uchun Windows ruxsat so'raydi - "Ha" ni bosing.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Start-Process -FilePath $env:FW -Verb RunAs -Wait -WindowStyle Hidden } catch { exit 1 }"
+del "%FW%" 2>nul
+netsh advfirewall firewall show rule name="Fair Value 8000" >nul 2>nul
+if errorlevel 1 echo Ruxsat berilmadi: boshqa kompyuterlar kira olmaydi. Keyingi safar "Ha" ni bosing.
+:firewall_done
+
 echo.
 echo  ============================================================
 echo   Fair Value ishga tushdi.
 echo.
 echo   Shu kompyuterda:          http://127.0.0.1:8000/admin
-echo   Shu tarmoqdagi (ofis Wi-Fi) boshqa kompyuter va telefonlarda:
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=*" %%b in ("%%a") do echo                             http://%%b:8000/admin
+echo   Shu Wi-Fi / tarmoqdagi boshqa kompyuter va telefonlarda
+echo   (ularga 127.0.0.1 emas, SHU manzilni bering):
+rem The address of the network that leads to the internet; else every IPv4 address of the computer.
+set "SHOWN="
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | ForEach-Object { $_.IPv4Address.IPAddress }" 2^>nul`) do (
+    echo                             http://%%a:8000/admin
+    set "SHOWN=1"
+)
+if not defined SHOWN for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=*" %%b in ("%%a") do echo                             http://%%b:8000/admin
 echo.
 echo   Birinchi kirish:  admin@fairvalue.uz  /  admin12345
 echo   Kirgach parolni almashtiring: ism - Mening profilim.
 echo   Parol esdan chiqqan yoki "noto'g'ri" desa: PAROL-TIKLASH.bat
 echo.
-echo   Windows "ruxsat berish" deb so'rasa - "Ruxsat berish" ni bosing,
-echo   aks holda boshqa kompyuterlar kira olmaydi.
-echo   Internetdan kirish havolasi uchun: LINK-OCHISH.bat
+echo   Boshqa joydan (internet orqali) kirish uchun: LINK-OCHISH.bat
 echo   Ishlab turishi uchun shu oynani YOPMANG.
 echo  ============================================================
 echo.
