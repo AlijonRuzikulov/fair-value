@@ -82,11 +82,11 @@ echo.
 echo   Shu kompyuterda:          http://127.0.0.1:8000/admin
 echo   Shu Wi-Fi / tarmoqdagi boshqa kompyuter va telefonlarda
 echo   (ularga 127.0.0.1 emas, SHU manzilni bering):
-rem Every address of this computer in a network: first the one leading to the internet, then the others
-rem (the Wi-Fi this computer gives out itself, "Mobile hotspot", is 192.168.137.1).
+rem Every address of this computer in a network: the real network first, then its own hotspot (192.168.137.1),
+rem then the virtual adapters; ipconfig's list if PHP cannot tell.
 set "SHOWN="
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Sort-Object { -not (Get-NetIPConfiguration -InterfaceIndex $_.InterfaceIndex).IPv4DefaultGateway } | ForEach-Object { $_.IPAddress }" 2^>nul`) do (
-    echo                             http://%%a:8000/admin
+for /f "delims=" %%a in ('php artisan network:addresses --port=8000 2^>nul') do (
+    echo                             %%a
     set "SHOWN=1"
 )
 if not defined SHOWN for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=*" %%b in ("%%a") do echo                             http://%%b:8000/admin

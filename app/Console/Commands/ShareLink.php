@@ -38,6 +38,8 @@ class ShareLink extends Command
 
     public function handle(): int
     {
+        // Read in its window by the person at the computer: in Latin letters, as the sign-in page.
+        app()->setLocale('uz');
         $port = (int) $this->option('port');
 
         if ($this->initialPasswordInUse()) {

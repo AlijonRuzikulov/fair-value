@@ -22,6 +22,8 @@ class ResetAdminPassword extends Command
 
     public function handle(): int
     {
+        // Read in its window by the person at the computer: in Latin letters, as the sign-in page.
+        app()->setLocale('uz');
         $email = mb_strtolower(trim((string) ($this->argument('email') ?? '')));
         $user = $email !== ''
             ? User::where('email', $email)->first()
