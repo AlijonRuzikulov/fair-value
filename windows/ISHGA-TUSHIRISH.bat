@@ -82,9 +82,10 @@ echo.
 echo   Shu kompyuterda:          http://127.0.0.1:8000/admin
 echo   Shu Wi-Fi / tarmoqdagi boshqa kompyuter va telefonlarda
 echo   (ularga 127.0.0.1 emas, SHU manzilni bering):
-rem The address of the network that leads to the internet; else every IPv4 address of the computer.
+rem Every address of this computer in a network: first the one leading to the internet, then the others
+rem (the Wi-Fi this computer gives out itself, "Mobile hotspot", is 192.168.137.1).
 set "SHOWN="
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | ForEach-Object { $_.IPv4Address.IPAddress }" 2^>nul`) do (
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Sort-Object { -not (Get-NetIPConfiguration -InterfaceIndex $_.InterfaceIndex).IPv4DefaultGateway } | ForEach-Object { $_.IPAddress }" 2^>nul`) do (
     echo                             http://%%a:8000/admin
     set "SHOWN=1"
 )
