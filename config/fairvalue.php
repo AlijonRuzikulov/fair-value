@@ -136,6 +136,10 @@ return [
 
     'share' => [
         'cloudflared' => env('CLOUDFLARED_PATH'),
+        // The tunnel of the company's own Cloudflare account (php artisan share:token): the same address
+        // every time, set in Cloudflare, in place of a new trycloudflare.com link.
+        'token' => env('CLOUDFLARE_TUNNEL_TOKEN'),
+        'url' => env('SHARE_URL'),
     ],
 
     /*

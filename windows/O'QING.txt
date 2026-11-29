@@ -45,7 +45,21 @@ B) Internet orqali (boshqa joydan, mijoz):
 
    Routerda port ochish (port forwarding) tavsiya qilinmaydi: ko'p internet provayderlarda
    tashqi IP manzil yo'q, bo'lsa ham ulanish shifrlanmagan (https emas) bo'ladi.
-   Doimiy havola kerak bo'lsa - server (AHOST VDS) yoki o'z domeningiz bilan Cloudflare.
+
+C) Doimiy manzil Cloudflare orqali (masalan https://ish.sizningdomen.uz, bepul):
+   Kerak: Cloudflare hisobi (dash.cloudflare.com) va unga qo'shilgan domen
+   (domenni Cloudflare'ga qo'shib, domen sotuvchisida NS yozuvlarini Cloudflare'nikiga almashtirasiz).
+   1. Cloudflare: Networking -> Tunnels -> Create Tunnel -> nom bering (fair-value) -> Create.
+   2. Windows ni tanlang va ko'rsatilgan buyruqni nusxalang (cloudflared.exe service install eyJ...).
+      Uni o'zingiz ishga tushirmang.
+   3. CLOUDFLARE-ULASH.bat ni bosing, buyruqni qo'ying (o'ng tugma) va Enter; keyin manzilni
+      yozing (masalan ish.sizningdomen.uz) va Enter.
+   4. ISHGA-TUSHIRISH.bat ishlab turganda LINK-OCHISH.bat ni bosing - tunnel ulanadi.
+   5. Cloudflare'da Continue -> Routes -> Add route -> Published application:
+      Subdomain: ish, Domain: domeningiz, Service: http://127.0.0.1:8000 -> Add route.
+   Shundan keyin LINK-OCHISH.bat har safar shu manzilni ochadi. Kompyuter yoniq, ikkala
+   oyna ochiq turganda ishlaydi. Oddiy (har safar yangi) havolaga qaytish:
+   CLOUDFLARE-ULASH.bat unut (buyruq oynasida).
 
 Muhim:
 - Kompyuter uxlab qolmasin: Sozlamalar -> Tizim -> Quvvat -> Uyqu: "Hech qachon".

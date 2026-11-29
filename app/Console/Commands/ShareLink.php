@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
 use Throwable;
 
@@ -59,8 +60,13 @@ class ShareLink extends Command
             return self::FAILURE;
         }
 
-        $this->line(__('Opening the link…'));
         $protocol = in_array($this->option('protocol'), ['http2', 'quic', 'auto'], true) ? $this->option('protocol') : 'http2';
+        $token = trim((string) config('fairvalue.share.token'));
+        if ($token !== '') {
+            return $this->ownTunnel($binary, $token, $protocol);
+        }
+
+        $this->line(__('Opening the link…'));
         $process = proc_open([$binary, 'tunnel', '--no-autoupdate', '--protocol', $protocol, '--url', "http://127.0.0.1:{$port}"], [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
         if (! is_resource($process)) {
             $this->error(__('The link could not be opened.'));
@@ -101,6 +107,47 @@ class ShareLink extends Command
             } else {
                 $this->lastLines($last);
             }
+
+            return self::FAILURE;
+        }
+        $this->line(__('The link is closed.'));
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * The tunnel of the company's own Cloudflare account (share:token): the address set in Cloudflare,
+     * the same every time. The token goes in the environment, not on the command line other programs see.
+     */
+    private function ownTunnel(string $binary, string $token, string $protocol): int
+    {
+        $this->line(__('Connecting to your Cloudflare tunnel…'));
+        $process = proc_open([$binary, 'tunnel', '--no-autoupdate', '--protocol', $protocol, 'run'], [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+            $pipes, null, [...getenv(), 'TUNNEL_TOKEN' => $token]);
+        if (! is_resource($process)) {
+            $this->error(__('The link could not be opened.'));
+
+            return self::FAILURE;
+        }
+
+        $ready = false;
+        $last = [];
+        while (($line = fgets($pipes[1])) !== false) {
+            $last = array_slice([...$last, rtrim($line)], -5);
+            if (! $ready && str_contains($line, 'Registered tunnel connection')) {
+                $ready = true;
+                $this->announce((string) config('fairvalue.share.url'), lasting: true);
+            }
+        }
+        fclose($pipes[1]);
+        proc_close($process);
+
+        if (! $ready) {
+            $this->error(__('Your Cloudflare tunnel did not connect.'));
+            if (Str::contains(implode("\n", $last), ['token', 'Unauthorized', 'not valid'], ignoreCase: true)) {
+                $this->line(__('The token may be wrong or the tunnel deleted: run CLOUDFLARE-ULASH.bat again with the command from Cloudflare.'));
+            }
+            $this->lastLines($last);
 
             return self::FAILURE;
         }
@@ -181,11 +228,19 @@ class ShareLink extends Command
         return $local;
     }
 
-    private function announce(string $link): void
+    private function announce(string $link, bool $lasting = false): void
     {
         $this->newLine();
         $this->line('  ============================================================');
-        $this->line('  '.__('The link to send:'));
+        if ($lasting && $link === '') {
+            $this->info('  '.__('Open the address you set in Cloudflare (Networking → Tunnels → Routes).'));
+            $this->line('  '.__('It works while this window and the system are open.'));
+            $this->line('  ============================================================');
+            $this->newLine();
+
+            return;
+        }
+        $this->line('  '.($lasting ? __('The address, always the same:') : __('The link to send:')));
         $this->info('  '.$link);
         $this->line('  ============================================================');
 
@@ -196,7 +251,7 @@ class ShareLink extends Command
             proc_close($clip);
             $this->line('  '.__('It is copied: paste it into Telegram or another messenger.'));
         }
-        $this->line('  '.__('It works while this window and the system are open. Each time the link is new.'));
+        $this->line('  '.($lasting ? __('It works while this window and the system are open.') : __('It works while this window and the system are open. Each time the link is new.')));
         $this->newLine();
     }
 }
