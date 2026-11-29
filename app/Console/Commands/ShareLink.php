@@ -6,7 +6,9 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Symfony\Component\Process\ExecutableFinder;
 use Throwable;
 
@@ -49,9 +51,7 @@ class ShareLink extends Command
         app()->setLocale('uz');
         $port = (int) $this->option('port');
 
-        if ($this->initialPasswordInUse()) {
-            $this->error(__('An account still signs in with the first password from the instructions. Change it before giving the link to anyone: your name at the top right → My profile.'));
-
+        if ($this->initialPasswordInUse() && ! $this->replaceInitialPassword()) {
             return self::FAILURE;
         }
 
@@ -231,6 +231,46 @@ class ShareLink extends Command
                 $this->line($text);
             }
         }
+    }
+
+    /**
+     * The first password of the instructions must not be open to the internet: the person at the
+     * computer gives the accounts that still use it a new one here, as on the profile page.
+     */
+    private function replaceInitialPassword(): bool
+    {
+        $this->error(__('An account still signs in with the first password from the instructions. Change it before giving the link to anyone: your name at the top right → My profile.'));
+        if (! $this->input->isInteractive()) {
+            return false;
+        }
+
+        $this->line(__('Or type a new password here (the letters are not shown while typing).'));
+        for ($try = 0; $try < 3; $try++) {
+            $password = (string) $this->secret(__('New password: at least 10 characters, letters and digits'));
+            $validator = Validator::make(['password' => $password], ['password' => ['required', Password::defaults()]]);
+            if ($validator->fails() || $password === (string) config('fairvalue.admin.password')) {
+                $this->error($validator->errors()->first('password') ?: __('Choose a password other than the first one.'));
+
+                continue;
+            }
+            if ((string) $this->secret(__('The same password again')) !== $password) {
+                $this->error(__('The passwords do not match.'));
+
+                continue;
+            }
+
+            $initial = (string) config('fairvalue.admin.password');
+            foreach (User::where('is_active', true)->get() as $user) {
+                if (Hash::check($initial, $user->password)) {
+                    $user->forceFill(['password' => $password])->save();
+                    $this->info(__('The password of :email is changed: sign in with the new one.', ['email' => $user->email]));
+                }
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private function initialPasswordInUse(): bool

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -107,7 +108,24 @@ class ShareLinkTest extends TestCase
         $this->systemRuns();
         $tunnel = $this->fakeTunnel('INF |  https://never-shown.trycloudflare.com  |');
 
-        $this->artisan('share')->doesntExpectOutputToContain('trycloudflare.com')->assertFailed();
+        $this->artisan('share', ['--no-interaction' => true])->doesntExpectOutputToContain('trycloudflare.com')->assertFailed();
+        unlink($tunnel);
+    }
+
+    public function test_the_first_password_is_changed_in_the_window_and_the_link_opens(): void
+    {
+        $admin = User::factory()->admin()->create(['email' => 'admin@fairvalue.uz', 'password' => 'admin12345']);
+        $this->systemRuns();
+        $tunnel = $this->fakeTunnel("INF |  https://quiet-river-42.trycloudflare.com  |\nINF Registered tunnel connection connIndex=0 protocol=http2");
+
+        $this->artisan('share')
+            ->expectsQuestion('Yangi parol: kamida 10 belgi, harf va raqam', 'qisqa')
+            ->expectsQuestion('Yangi parol: kamida 10 belgi, harf va raqam', 'Baholash2026')
+            ->expectsQuestion('Shu parolni yana bir marta yozing', 'Baholash2026')
+            ->expectsOutputToContain('admin@fairvalue.uz paroli almashtirildi')
+            ->expectsOutputToContain('https://quiet-river-42.trycloudflare.com')
+            ->assertSuccessful();
+        $this->assertTrue(Hash::check('Baholash2026', $admin->fresh()->password));
         unlink($tunnel);
     }
 
