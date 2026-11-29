@@ -34,15 +34,16 @@ if not errorlevel 1 goto :downloaded
 echo Boshqa usul bilan urinib ko'rilmoqda...
 del "cloudflared.part" 2>nul
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%CF_URL%' -OutFile 'cloudflared.part'"
-if errorlevel 1 (
-    del "cloudflared.part" 2>nul
-    echo.
-    echo Yuklab bo'lmadi. Brauzerda shu manzilni oching, fayl yuklanadi:
-    echo   %CF_URL%
-    echo Yuklangan faylni shu papkaga qo'ying va LINK-OCHISH.bat ni qayta bosing:
-    echo   %CD%
-    goto :end
-)
+if not errorlevel 1 goto :downloaded
+rem Outside a ( ) block: a bracket in the folder's name would end the block early.
+del "cloudflared.part" 2>nul
+echo.
+echo Yuklab bo'lmadi. Brauzerda shu manzilni oching, fayl yuklanadi:
+echo   %CF_URL%
+echo Yuklangan faylni shu papkaga qo'ying va LINK-OCHISH.bat ni qayta bosing:
+echo   %CD%
+goto :end
+
 :downloaded
 move /y "cloudflared.part" "cloudflared.exe" >nul
 echo Yuklandi.
