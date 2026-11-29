@@ -23,6 +23,16 @@ class ShareToken extends Command
         // Read in its window by the person at the computer: in Latin letters, as the sign-in page.
         app()->setLocale('uz');
 
+        // Already set: removing it (back to the free link) is the first choice, Enter is enough.
+        $forget = __('Remove it: a free new link each time');
+        if (! $this->option('forget') && $this->argument('token') === null && trim((string) config('fairvalue.share.token')) !== '' && $this->input->isInteractive()) {
+            $choice = $this->choice(__('LINK-OCHISH.bat opens your Cloudflare tunnel (:url). What to do?', ['url' => config('fairvalue.share.url') ?: '—']),
+                [$forget, __('Enter a new token')], 0);
+            if ($choice === $forget) {
+                $this->input->setOption('forget', true);
+            }
+        }
+
         if ($this->option('forget')) {
             $this->writeEnv(['CLOUDFLARE_TUNNEL_TOKEN' => null, 'SHARE_URL' => null]);
             $this->info(__('Removed: LINK-OCHISH.bat gives a new link each time again.'));
@@ -30,6 +40,9 @@ class ShareToken extends Command
             return self::SUCCESS;
         }
 
+        $this->line(__('A lasting address needs a domain of your own added to Cloudflare; without one LINK-OCHISH.bat gives a free link, new each time.'));
+        $this->line(__('In Cloudflare: Networking → Tunnels → Create Tunnel → a name → Windows. Copy the command it shows (cloudflared.exe service install eyJ…); do not run it yourself.'));
+        $this->newLine();
         $token = self::token((string) ($this->argument('token')
             ?? $this->ask(__('Paste the command Cloudflare shows for Windows (right click) and press Enter'))));
         if ($token === null) {

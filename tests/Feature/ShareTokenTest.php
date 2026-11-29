@@ -62,6 +62,20 @@ class ShareTokenTest extends TestCase
         $this->assertStringContainsString("ADMIN_PASSWORD=admin12345\n", $env);
     }
 
+    public function test_once_set_the_first_choice_goes_back_to_the_free_link(): void
+    {
+        // Without a domain of one's own the lasting address never opens: running it again removes it.
+        file_put_contents($this->dir.'/.env', "APP_ENV=local\nCLOUDFLARE_TUNNEL_TOKEN={$this->token()}\nSHARE_URL=https://fairvalue.uz\n");
+        config(['fairvalue.share.token' => $this->token(), 'fairvalue.share.url' => 'https://fairvalue.uz']);
+
+        $this->artisan('share:token')
+            ->expectsChoice('LINK-OCHISH.bat hozir Cloudflare tunnelingizni ochadi (https://fairvalue.uz). Nima qilamiz?',
+                'O‘chirish: har safar yangi bepul havola', ['O‘chirish: har safar yangi bepul havola', 'Yangi token kiritish'])
+            ->expectsOutputToContain('O‘chirildi')
+            ->assertSuccessful();
+        $this->assertSame("APP_ENV=local\n", file_get_contents($this->dir.'/.env'));
+    }
+
     public function test_text_without_a_tunnel_token_is_refused(): void
     {
         $this->artisan('share:token', ['token' => 'cloudflared.exe service install eyJub3QiOiJhIHR1bm5lbCB0b2tlbiJ9'])->assertFailed();
