@@ -14,6 +14,9 @@ FAIR VALUE - kompyuterda ishga tushirish (Windows)
 
 4. Kirish: admin@fairvalue.uz / admin12345
    Kirgach parolni darhol almashtiring: o'ng yuqoridagi ism -> Mening profilim.
+   "E-mail yoki parol noto'g'ri" desa (masalan, avvalgi o'rnatishdagi baza qolgan bo'lsa):
+   PAROL-TIKLASH.bat ni bosing - bosh administrator paroli yana admin12345 bo'ladi,
+   kiritilgan ma'lumotlar o'zgarmaydi.
 
 5. Ishlab turishi uchun qora oynani yopmang. Ishni tugatganda o'sha oynani yoping.
    Keyingi safar ham ISHGA-TUSHIRISH.bat ni bosasiz - kiritilgan ma'lumotlar saqlanib qoladi.
@@ -41,7 +44,7 @@ Muhim:
 - Kompyuter uxlab qolmasin: Sozlamalar -> Tizim -> Quvvat -> Uyqu: "Hech qachon".
 - Ma'lumotlar shu papkadagi database\database.sqlite faylida turadi. Papkani o'chirsangiz,
   ma'lumotlar ham o'chadi. Har hafta shu faylning nusxasini fleshka yoki boshqa joyga saqlang.
-- Yangilash: yangi "fair-value-yangilanish.zip" ni shu papka ustiga oching (fayllarni
+- Yangilash: yangi fair-value-windows.zip ni xuddi shu joyga oching (fayllarni
   almashtirishga rozi bo'ling) - ma'lumotlar va sozlamalar (.env) saqlanib qoladi.
 - Pasport/texpasportni sun'iy intellekt bilan o'qish uchun .env dagi ANTHROPIC_API_KEY ga
   kalit yozish kerak (console.anthropic.com, pullik).

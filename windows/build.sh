@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the package for running Fair Value on a Windows computer (Laravel Herd gives it PHP):
-#   fair-value-windows.zip      everything, with a first .env (no key: each copy makes its own)
-#   fair-value-yangilanish.zip  the same without .env: unpacked over a working copy, it keeps its settings and data
+# Builds fair-value-windows.zip, the package for running Fair Value on a Windows computer (Laravel Herd gives it PHP).
+# It carries no .env (ISHGA-TUSHIRISH.bat makes one from .env.example, with its own key), so the same zip
+# unpacked over a working copy updates it and keeps its settings and data.
 # Usage: windows/build.sh [output folder, default windows/dist]. Needs php, composer and zip; packs HEAD.
 set -euo pipefail
 
@@ -34,15 +34,15 @@ done
 rm -rf "$app/windows" "$app/tests" "$app/.github" "$app/cloudflare" "$app/server" "$app/.devcontainer" \
     "$app/wrangler.jsonc" "$app/deploy.sh" "$app/phpunit.xml" "$app/CLAUDE.md"
 
-# The first settings: this computer only, the first administrator's password to change at the first sign-in.
+# The first settings (.env.example → .env at the first start): this computer only, the first administrator's
+# password to change at the first sign-in.
 set_env() {
-    if grep -q "^$1=" "$app/.env"; then
-        sed -i "s|^$1=.*|$1=$2|" "$app/.env"
+    if grep -q "^$1=" "$app/.env.example"; then
+        sed -i "s|^$1=.*|$1=$2|" "$app/.env.example"
     else
-        echo "$1=$2" >> "$app/.env"
+        echo "$1=$2" >> "$app/.env.example"
     fi
 }
-cp "$app/.env.example" "$app/.env"
 set_env APP_ENV local
 set_env APP_DEBUG false
 set_env APP_URL http://127.0.0.1:8000
@@ -52,5 +52,4 @@ set_env DEMO_MODE false
 
 rm -f "$out/fair-value-windows.zip" "$out/fair-value-yangilanish.zip"
 (cd "$work" && zip -qr -X "$out/fair-value-windows.zip" fair-value)
-(cd "$work" && zip -qr -X "$out/fair-value-yangilanish.zip" fair-value -x 'fair-value/.env')
-ls -lh "$out"/fair-value-*.zip
+ls -lh "$out/fair-value-windows.zip"

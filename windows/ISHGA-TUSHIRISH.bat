@@ -64,6 +64,7 @@ for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "t
 echo.
 echo   Birinchi kirish:  admin@fairvalue.uz  /  admin12345
 echo   Kirgach parolni almashtiring: ism - Mening profilim.
+echo   Parol esdan chiqqan yoki "noto'g'ri" desa: PAROL-TIKLASH.bat
 echo.
 echo   Windows "ruxsat berish" deb so'rasa - "Ruxsat berish" ni bosing,
 echo   aks holda boshqa kompyuterlar kira olmaydi.
