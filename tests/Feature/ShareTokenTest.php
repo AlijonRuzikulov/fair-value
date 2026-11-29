@@ -73,7 +73,8 @@ class ShareTokenTest extends TestCase
     public function test_the_link_opens_the_own_tunnel_with_its_token(): void
     {
         User::factory()->admin()->create(['password' => 'Yangi-parol-2026']);
-        Http::fake(['127.0.0.1:8000/up' => Http::response('ok')]);
+        Http::preventStrayRequests();
+        Http::fake(['127.0.0.1:8000/up' => Http::response('ok'), 'ish.fairvalue.uz/up' => Http::response('ok')]);
         $token = $this->token();
         // A stand-in for cloudflared: connects only when run with the token in its environment.
         $fake = tempnam(sys_get_temp_dir(), 'cloudflared');

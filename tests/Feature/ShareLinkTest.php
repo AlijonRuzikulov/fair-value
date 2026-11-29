@@ -32,10 +32,14 @@ class ShareLinkTest extends TestCase
         config(['fairvalue.admin.password' => 'admin12345']);
     }
 
-    /** The system answers on its port, or not. */
-    private function systemRuns(bool $runs = true): void
+    /** The system answers on its port, or not; the link answers from the internet, or not yet (Cloudflare's 530, "Error 1033"). */
+    private function systemRuns(bool $runs = true, bool $linkOpens = true): void
     {
-        Http::fake(['127.0.0.1:8000/up' => Http::response('ok', $runs ? 200 : 500)]);
+        Http::preventStrayRequests();
+        Http::fake([
+            '127.0.0.1:8000/up' => Http::response('ok', $runs ? 200 : 500),
+            '*.trycloudflare.com/up' => Http::response($linkOpens ? 'ok' : 'error code: 1033', $linkOpens ? 200 : 530),
+        ]);
     }
 
     public function test_the_link_is_shown_to_be_sent(): void
@@ -45,6 +49,40 @@ class ShareLinkTest extends TestCase
         $tunnel = $this->fakeTunnel("2026-11-08T10:00:00Z INF |  https://quiet-river-42.trycloudflare.com  |\nINF Registered tunnel connection connIndex=0 protocol=http2");
 
         $this->artisan('share')->expectsOutputToContain('https://quiet-river-42.trycloudflare.com')->assertSuccessful();
+        unlink($tunnel);
+    }
+
+    public function test_a_link_that_does_not_open_yet_is_given_with_a_warning(): void
+    {
+        User::factory()->admin()->create(['password' => 'Yangi-parol-2026']);
+        $this->systemRuns(linkOpens: false);
+        $tunnel = $this->fakeTunnel("INF |  https://slow-start-5.trycloudflare.com  |\nINF Registered tunnel connection connIndex=0 protocol=http2");
+
+        $this->artisan('share', ['--wait' => 0])
+            ->expectsOutputToContain('https://slow-start-5.trycloudflare.com')
+            ->expectsOutputToContain('Havola hali ochilmayapti')
+            ->assertSuccessful();
+        Http::assertSent(fn ($request) => $request->url() === 'https://slow-start-5.trycloudflare.com/up');
+        unlink($tunnel);
+    }
+
+    public function test_a_lost_connection_is_told_and_its_return(): void
+    {
+        User::factory()->admin()->create(['password' => 'Yangi-parol-2026']);
+        $this->systemRuns();
+        $tunnel = $this->fakeTunnel(implode("\n", [
+            'INF |  https://quiet-river-42.trycloudflare.com  |',
+            'INF Registered tunnel connection connIndex=0 protocol=http2',
+            'INF Registered tunnel connection connIndex=1 protocol=http2',
+            'ERR Serve tunnel error error="connection reset" connIndex=1',
+            'INF Unregistered tunnel connection connIndex=0',
+            'INF Registered tunnel connection connIndex=0 protocol=http2',
+        ]));
+
+        $this->artisan('share')
+            ->expectsOutputToContain('Cloudflare bilan aloqa uzildi')
+            ->expectsOutputToContain('Qayta ulandi')
+            ->assertSuccessful();
         unlink($tunnel);
     }
 

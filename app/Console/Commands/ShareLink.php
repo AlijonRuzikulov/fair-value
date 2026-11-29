@@ -24,10 +24,16 @@ class ShareLink extends Command
 {
     protected $signature = 'share
         {--port=8000 : Port the system runs on (php artisan serve)}
-        {--protocol=http2 : How cloudflared reaches Cloudflare: http2 (TCP, passes most networks) or quic}';
+        {--protocol=http2 : How cloudflared reaches Cloudflare: http2 (TCP, passes most networks) or quic}
+        {--wait=90 : Seconds to wait for the link to open before it is given}';
 
     /** Seconds to wait for the connection to Cloudflare before saying what may block it. */
     private const CONNECT_SECONDS = 45;
+
+    /** The connections of cloudflared Cloudflare has now (by connIndex): none, and the link shows "Error 1033". */
+    private array $connections = [];
+
+    private bool $lost = false;
 
     protected $description = 'Open the system on this computer to the internet with a temporary link';
 
@@ -83,6 +89,9 @@ class ShareLink extends Command
         $last = [];
         while (($line = fgets($pipes[1])) !== false) {
             $last = array_slice([...$last, rtrim($line)], -5);
+            if ($ready) {
+                $this->watch($line);
+            }
             if ($link === null && preg_match('~https://[a-z0-9-]+\.trycloudflare\.com~', $line, $m)) {
                 $link = $m[0];
                 $since = time();
@@ -90,7 +99,9 @@ class ShareLink extends Command
             }
             if ($link !== null && ! $ready && str_contains($line, 'Registered tunnel connection')) {
                 $ready = true;
-                $this->announce($link);
+                $this->watch($line);
+                // Cloudflare may still answer "Error 1033" for a moment after the connection: the link is given once it opens.
+                $this->announce($link, opens: $this->opens($link));
             }
             if ($link !== null && ! $ready && ! $warned && time() - $since > self::CONNECT_SECONDS) {
                 $warned = true;
@@ -132,11 +143,16 @@ class ShareLink extends Command
 
         $ready = false;
         $last = [];
+        $url = (string) config('fairvalue.share.url');
         while (($line = fgets($pipes[1])) !== false) {
             $last = array_slice([...$last, rtrim($line)], -5);
+            if ($ready) {
+                $this->watch($line);
+            }
             if (! $ready && str_contains($line, 'Registered tunnel connection')) {
                 $ready = true;
-                $this->announce((string) config('fairvalue.share.url'), lasting: true);
+                $this->watch($line);
+                $this->announce($url, lasting: true, opens: $url === '' || $this->opens($url));
             }
         }
         fclose($pipes[1]);
@@ -154,6 +170,50 @@ class ShareLink extends Command
         $this->line(__('The link is closed.'));
 
         return self::SUCCESS;
+    }
+
+    /** Whether the link answers from the internet, tried for --wait seconds. */
+    private function opens(string $link): bool
+    {
+        $this->line(__('Checking that the link opens…'));
+        $until = time() + max(0, (int) $this->option('wait'));
+        while (true) {
+            try {
+                if (Http::timeout(10)->get(rtrim($link, '/').'/up')->successful()) {
+                    return true;
+                }
+            } catch (Throwable) {
+                // Not yet.
+            }
+            if (time() + 3 > $until) {
+                return false;
+            }
+            sleep(3);
+        }
+    }
+
+    /**
+     * After the link is given: says when Cloudflare has no connection of this computer left (the link
+     * shows "Error 1033": the network dropped, the computer slept) and when one is back.
+     */
+    private function watch(string $line): void
+    {
+        $index = preg_match('~connIndex=(\d+)~', $line, $m) ? (int) $m[1] : 0;
+        if (str_contains($line, 'Registered tunnel connection')) {
+            $this->connections[$index] = true;
+        } elseif (Str::contains($line, ['Unregistered tunnel connection', 'Serve tunnel error', 'Connection terminated', 'Lost connection'])) {
+            unset($this->connections[$index]);
+        } else {
+            return;
+        }
+
+        if ($this->connections === [] && ! $this->lost) {
+            $this->lost = true;
+            $this->warn(__('The connection to Cloudflare was lost, reconnecting… Meanwhile the link shows “Error 1033”.'));
+        } elseif ($this->connections !== [] && $this->lost) {
+            $this->lost = false;
+            $this->info(__('Connected again: the link opens.'));
+        }
     }
 
     /** The link was named but does not connect: most often the network or an antivirus stops cloudflared. */
@@ -228,7 +288,7 @@ class ShareLink extends Command
         return $local;
     }
 
-    private function announce(string $link, bool $lasting = false): void
+    private function announce(string $link, bool $lasting = false, bool $opens = true): void
     {
         $this->newLine();
         $this->line('  ============================================================');
@@ -252,6 +312,10 @@ class ShareLink extends Command
             $this->line('  '.__('It is copied: paste it into Telegram or another messenger.'));
         }
         $this->line('  '.($lasting ? __('It works while this window and the system are open.') : __('It works while this window and the system are open. Each time the link is new.')));
+        $this->line('  '.__('Do not close this window; the computer must not sleep.'));
+        if (! $opens) {
+            $this->warn('  '.__('The link does not open yet: try it in a minute or two. Do not close this window.'));
+        }
         $this->newLine();
     }
 }
