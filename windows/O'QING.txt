@@ -1,0 +1,47 @@
+FAIR VALUE - kompyuterda ishga tushirish (Windows)
+=================================================
+
+1. Laravel Herd dasturini o'rnating (bepul): https://herd.laravel.com
+   O'rnatish oxirida PHP 8.3 yoki 8.4 tanlangan bo'lsin. Keyin kompyuterni qayta yoqing.
+
+2. Shu zip faylni oching (o'ng tugma -> "Extract All" / "Barchasini chiqarish"),
+   masalan Hujjatlar papkasiga. Ichida "fair-value" papkasi bo'ladi.
+
+3. "fair-value" papkasidagi ISHGA-TUSHIRISH.bat faylini ikki marta bosing.
+   Birinchi marta 1-2 daqiqa o'tadi (baza tayyorlanadi), keyin brauzer o'zi ochiladi:
+   http://127.0.0.1:8000/admin
+   Windows "ruxsat berish" deb so'rasa - "Ruxsat berish" ni bosing.
+
+4. Kirish: admin@fairvalue.uz / admin12345
+   Kirgach parolni darhol almashtiring: o'ng yuqoridagi ism -> Mening profilim.
+
+5. Ishlab turishi uchun qora oynani yopmang. Ishni tugatganda o'sha oynani yoping.
+   Keyingi safar ham ISHGA-TUSHIRISH.bat ni bosasiz - kiritilgan ma'lumotlar saqlanib qoladi.
+
+
+BOSHQALAR QANDAY KIRADI
+-----------------------
+A) Bir ofis tarmog'ida (bitta Wi-Fi yoki router):
+   Qora oynada "Shu tarmoqdagi..." qatorida http://192.168.x.x:8000/admin kabi manzil chiqadi.
+   Boshqa kompyuter yoki telefonda shu manzilni oching. Internet kerak emas, bepul.
+   Kirolmasa: Windows "ruxsat berish" oynasida "Ruxsat berish" bosilganini tekshiring
+   (Boshqaruv paneli -> Windows Defender brandmauer -> ilovalarga ruxsat: PHP).
+
+B) Internet orqali (boshqa joydan, mijoz):
+   ISHGA-TUSHIRISH.bat ishlab turganda LINK-OCHISH.bat ni bosing.
+   https://....trycloudflare.com havolasi chiqadi - shuni yuborasiz.
+   Havola kompyuter yoniq va ikkala oyna ochiq turganda ishlaydi, har safar yangi bo'ladi.
+   Boshlang'ich parol (admin12345) almashtirilmaguncha havola ochilmaydi - xavfsizlik uchun.
+
+   Routerda port ochish (port forwarding) tavsiya qilinmaydi: ko'p internet provayderlarda
+   tashqi IP manzil yo'q, bo'lsa ham ulanish shifrlanmagan (https emas) bo'ladi.
+   Doimiy havola kerak bo'lsa - server (AHOST VDS) yoki o'z domeningiz bilan Cloudflare.
+
+Muhim:
+- Kompyuter uxlab qolmasin: Sozlamalar -> Tizim -> Quvvat -> Uyqu: "Hech qachon".
+- Ma'lumotlar shu papkadagi database\database.sqlite faylida turadi. Papkani o'chirsangiz,
+  ma'lumotlar ham o'chadi. Har hafta shu faylning nusxasini fleshka yoki boshqa joyga saqlang.
+- Yangilash: yangi "fair-value-yangilanish.zip" ni shu papka ustiga oching (fayllarni
+  almashtirishga rozi bo'ling) - ma'lumotlar va sozlamalar (.env) saqlanib qoladi.
+- Pasport/texpasportni sun'iy intellekt bilan o'qish uchun .env dagi ANTHROPIC_API_KEY ga
+  kalit yozish kerak (console.anthropic.com, pullik).

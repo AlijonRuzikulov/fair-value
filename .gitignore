@@ -30,3 +30,4 @@ Homestead.yaml
 Thumbs.db
 .devcontainer/.ready
 .devcontainer/.updater.pid
+/windows/dist

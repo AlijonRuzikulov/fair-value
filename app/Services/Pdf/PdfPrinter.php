@@ -40,13 +40,27 @@ class PdfPrinter
     {
         $configured = trim((string) config('fairvalue.pdf.chrome'));
 
-        foreach ($configured !== '' ? [$configured] : self::PATHS as $path) {
+        foreach ($configured !== '' ? [$configured] : [...self::PATHS, ...$this->windowsPaths()] as $path) {
             if (is_file($path) && is_executable($path)) {
                 return $path;
             }
         }
 
         return null;
+    }
+
+    /** On a Windows computer: Chrome where it is installed, else Edge, which every Windows has (both are Chromium). */
+    private function windowsPaths(): array
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return [];
+        }
+        $bases = array_filter([getenv('ProgramFiles'), getenv('ProgramFiles(x86)'), getenv('LOCALAPPDATA')]);
+
+        return [
+            ...array_map(fn ($base) => $base.'\\Google\\Chrome\\Application\\chrome.exe', $bases),
+            ...array_map(fn ($base) => $base.'\\Microsoft\\Edge\\Application\\msedge.exe', $bases),
+        ];
     }
 
     /** Chromium is there and PHP can talk to it (the sockets extension). */
